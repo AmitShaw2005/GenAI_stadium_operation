@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PULSE26 — AI Matchday Copilot</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root{
+  --ink:#0B1F3A;
+  --ink-2:#102A4C;
+  --ink-3:#153761;
+  --line: rgba(245,247,240,0.12);
+  --line-strong: rgba(245,247,240,0.22);
+  --floodlight:#F5F7F0;
+  --floodlight-dim: rgba(245,247,240,0.62);
+  --turf:#1E7A46;
+  --turf-light:#33A65C;
+  --amber:#F5A623;
+  --cyan:#3FA9F5;
+  --red:#E2483D;
+  --radius:10px;
+  --font-display: 'Big Shoulders Display', sans-serif;
+  --font-body: 'IBM Plex Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:var(--ink);color:var(--floodlight);font-family:var(--font-body);}
+body{min-height:100vh;}
+::selection{background:var(--turf-light);color:var(--ink);}
+a{color:var(--cyan);}
+
+.shell{max-width:1180px;margin:0 auto;padding:0 20px 80px;}
+
+/* ---- ticker ---- */
+.ticker-wrap{background:#081527;border-bottom:1px solid var(--line);overflow:hidden;white-space:nowrap;position:relative;}
+.ticker-wrap::before{content:'LIVE';position:absolute;left:0;top:0;bottom:0;display:flex;align-items:center;padding:0 14px;background:var(--red);color:#fff;font-family:var(--font-mono);font-size:11px;letter-spacing:2px;font-weight:500;z-index:2;}
+.ticker-track{display:inline-block;padding-left:100%;animation:tickerscroll 32s linear infinite;font-family:var(--font-mono);font-size:13px;color:var(--floodlight-dim);padding-top:9px;padding-bottom:9px;padding-left:calc(100% + 90px);}
+.ticker-track span{margin-right:48px;}
+.ticker-track .hot{color:var(--amber);}
+.ticker-track .warn{color:var(--red);}
+.ticker-track .good{color:var(--turf-light);}
+@keyframes tickerscroll{0%{transform:translateX(0);}100%{transform:translateX(-100%);}}
+
+/* ---- header ---- */
+header{padding:26px 0 18px;display:flex;justify-content:space-between;align-items:flex-start;gap:20px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:26px;}
+.brand{display:flex;align-items:center;gap:12px;}
+.brand-mark{width:42px;height:42px;border-radius:8px;background:var(--turf);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:800;font-size:20px;flex-shrink:0;}
+.brand h1{font-family:var(--font-display);font-weight:800;font-size:26px;letter-spacing:0.5px;margin:0;line-height:1;}
+.brand p{margin:4px 0 0;font-size:12.5px;color:var(--floodlight-dim);letter-spacing:0.3px;}
+
+.role-switch{display:flex;gap:6px;background:var(--ink-2);border:1px solid var(--line);border-radius:999px;padding:4px;}
+.role-switch button{border:none;background:transparent;color:var(--floodlight-dim);font-family:var(--font-body);font-size:12.5px;font-weight:500;padding:8px 14px;border-radius:999px;cursor:pointer;transition:.15s;}
+.role-switch button.active{background:var(--turf);color:var(--floodlight);}
+.role-switch button:not(.active):hover{color:var(--floodlight);}
+
+/* ---- hero ---- */
+.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:22px;margin-bottom:30px;}
+@media(max-width:800px){.hero{grid-template-columns:1fr;}}
+.hero-main{background:linear-gradient(180deg,var(--ink-3),var(--ink-2));border:1px solid var(--line);border-radius:14px;padding:26px 28px;position:relative;overflow:hidden;}
+.eyebrow{font-family:var(--font-mono);font-size:11px;letter-spacing:2px;color:var(--turf-light);text-transform:uppercase;margin:0 0 10px;}
+.hero-main h2{font-family:var(--font-display);font-weight:800;font-size:clamp(28px,4vw,40px);line-height:1.02;margin:0 0 12px;}
+.hero-main p{font-size:14.5px;color:var(--floodlight-dim);max-width:520px;line-height:1.6;margin:0 0 20px;}
+.hero-cta{display:flex;gap:10px;flex-wrap:wrap;}
+.btn{font-family:var(--font-body);font-weight:600;font-size:13.5px;padding:11px 18px;border-radius:8px;border:1px solid var(--line-strong);background:transparent;color:var(--floodlight);cursor:pointer;transition:.15s;}
+.btn.primary{background:var(--turf);border-color:var(--turf);}
+.btn.primary:hover{background:var(--turf-light);}
+.btn:not(.primary):hover{border-color:var(--floodlight-dim);}
+.btn:disabled{opacity:.5;cursor:wait;}
+
+.hero-stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.stat-card{background:var(--ink-2);border:1px solid var(--line);border-radius:12px;padding:16px 18px;}
+.stat-card .label{font-size:11px;color:var(--floodlight-dim);letter-spacing:.4px;text-transform:uppercase;margin:0 0 6px;}
+.stat-card .value{font-family:var(--font-display);font-weight:800;font-size:30px;line-height:1;}
+.stat-card .value.amber{color:var(--amber);}
+.stat-card .value.turf{color:var(--turf-light);}
+.stat-card .value.cyan{color:var(--cyan);}
+.stat-card .sub{font-size:11.5px;color:var(--floodlight-dim);margin-top:6px;}
+
+/* ---- gate nav ---- */
+.gate-nav{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:26px;border-bottom:1px solid var(--line);}
+.gate-btn{flex-shrink:0;font-family:var(--font-body);background:transparent;border:none;color:var(--floodlight-dim);padding:10px 16px 14px;cursor:pointer;font-size:13.5px;font-weight:500;position:relative;white-space:nowrap;}
+.gate-btn .g{font-family:var(--font-mono);font-size:10.5px;letter-spacing:1.5px;color:var(--turf-light);display:block;margin-bottom:3px;}
+.gate-btn.active{color:var(--floodlight);}
+.gate-btn.active::after{content:'';position:absolute;left:14px;right:14px;bottom:0;height:2px;background:var(--turf-light);}
+.gate-btn:hover{color:var(--floodlight);}
+.gate-btn[hidden]{display:none;}
+
+.panel{display:none;}
+.panel.active{display:block;animation:fadein .25s ease;}
+@keyframes fadein{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+.section-head{margin-bottom:18px;}
+.section-head h3{font-family:var(--font-display);font-weight:800;font-size:24px;margin:0 0 4px;}
+.section-head p{font-size:13.5px;color:var(--floodlight-dim);margin:0;max-width:600px;line-height:1.55;}
+
+.card{background:var(--ink-2);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin-bottom:16px;}
+.card h4{font-family:var(--font-body);font-size:14.5px;font-weight:600;margin:0 0 12px;display:flex;align-items:center;gap:8px;}
+.card h4 .dot{width:7px;height:7px;border-radius:50%;background:var(--turf-light);}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:760px){.two-col{grid-template-columns:1fr;}}
+
+label{font-size:12px;color:var(--floodlight-dim);display:block;margin-bottom:5px;font-weight:500;}
+input[type=text],select,textarea{width:100%;background:var(--ink-3);border:1px solid var(--line-strong);color:var(--floodlight);border-radius:7px;padding:10px 12px;font-family:var(--font-body);font-size:13.5px;margin-bottom:12px;}
+textarea{resize:vertical;min-height:70px;}
+input::placeholder,textarea::placeholder{color:rgba(245,247,240,0.35);}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--turf-light);outline-offset:1px;}
+
+.ai-output{background:#081527;border:1px dashed var(--line-strong);border-radius:8px;padding:14px 16px;font-size:13.5px;line-height:1.65;color:var(--floodlight);margin-top:10px;white-space:pre-wrap;min-height:20px;}
+.ai-output.empty{color:var(--floodlight-dim);font-style:italic;}
+.ai-tag{display:inline-flex;align-items:center;gap:5px;font-family:var(--font-mono);font-size:10px;letter-spacing:1px;color:var(--cyan);text-transform:uppercase;margin-bottom:8px;}
+.ai-tag::before{content:'';width:6px;height:6px;background:var(--cyan);border-radius:50%;}
+
+/* density grid */
+.density-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;margin:14px 0;}
+.gate-cell{border-radius:8px;padding:10px 8px;text-align:center;border:1px solid var(--line);}
+.gate-cell .gl{font-family:var(--font-mono);font-size:11px;color:var(--floodlight-dim);}
+.gate-cell .gv{font-family:var(--font-display);font-weight:700;font-size:19px;margin-top:2px;}
+.lvl-low{background:rgba(51,166,92,0.14);}
+.lvl-low .gv{color:var(--turf-light);}
+.lvl-mid{background:rgba(245,166,35,0.14);}
+.lvl-mid .gv{color:var(--amber);}
+.lvl-high{background:rgba(226,72,61,0.16);}
+.lvl-high .gv{color:var(--red);}
+
+.legend{display:flex;gap:16px;font-size:11.5px;color:var(--floodlight-dim);margin-top:4px;}
+.legend span{display:inline-flex;align-items:center;gap:6px;}
+.legend i{width:9px;height:9px;border-radius:2px;display:inline-block;}
+
+.chip-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px;}
+.chip{font-size:12px;background:var(--ink-3);border:1px solid var(--line-strong);color:var(--floodlight-dim);padding:6px 12px;border-radius:999px;cursor:pointer;transition:.15s;}
+.chip:hover{color:var(--floodlight);border-color:var(--turf-light);}
+
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.bar-row .bl{width:130px;font-size:12.5px;color:var(--floodlight-dim);flex-shrink:0;}
+.bar-track{flex:1;height:8px;background:var(--ink-3);border-radius:5px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:5px;}
+.bar-row .bv{width:52px;text-align:right;font-family:var(--font-mono);font-size:12px;color:var(--floodlight-dim);flex-shrink:0;}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:18px;}
+.kpi{background:var(--ink-2);border:1px solid var(--line);border-radius:10px;padding:14px 16px;}
+.kpi .l{font-size:11px;color:var(--floodlight-dim);text-transform:uppercase;letter-spacing:.3px;}
+.kpi .v{font-family:var(--font-display);font-weight:800;font-size:24px;margin-top:4px;}
+
+.incident-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;}
+.incident-row:last-child{border-bottom:none;}
+.sev{font-family:var(--font-mono);font-size:10.5px;padding:3px 8px;border-radius:5px;letter-spacing:.5px;text-transform:uppercase;flex-shrink:0;height:fit-content;}
+.sev-low{background:rgba(51,166,92,.18);color:var(--turf-light);}
+.sev-med{background:rgba(245,166,35,.18);color:var(--amber);}
+.sev-high{background:rgba(226,72,61,.2);color:var(--red);}
+
+footer{margin-top:40px;padding-top:20px;border-top:1px solid var(--line);font-size:11.5px;color:var(--floodlight-dim);line-height:1.6;}
+
+/* floating concierge */
+.concierge-btn{position:fixed;bottom:22px;right:22px;background:var(--amber);color:var(--ink);border:none;border-radius:999px;padding:14px 20px;font-family:var(--font-body);font-weight:600;font-size:13.5px;display:flex;align-items:center;gap:8px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,0.35);z-index:50;}
+.concierge-btn:hover{background:#ffb64a;}
+.concierge-panel{position:fixed;bottom:22px;right:22px;width:360px;max-width:calc(100vw - 32px);height:480px;max-height:calc(100vh - 44px);background:var(--ink-2);border:1px solid var(--line-strong);border-radius:14px;display:none;flex-direction:column;overflow:hidden;z-index:60;box-shadow:0 12px 32px rgba(0,0,0,0.45);}
+.concierge-panel.open{display:flex;}
+.concierge-head{background:var(--ink-3);padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);}
+.concierge-head strong{font-family:var(--font-display);font-weight:700;font-size:15px;}
+.concierge-head select{width:auto;margin:0;padding:5px 8px;font-size:11.5px;}
+.concierge-head button{background:none;border:none;color:var(--floodlight-dim);font-size:18px;cursor:pointer;line-height:1;}
+.concierge-body{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;}
+.msg{max-width:85%;padding:9px 12px;border-radius:10px;font-size:13px;line-height:1.5;}
+.msg.bot{background:var(--ink-3);align-self:flex-start;border-bottom-left-radius:3px;}
+.msg.user{background:var(--turf);align-self:flex-end;border-bottom-right-radius:3px;}
+.msg.thinking{color:var(--floodlight-dim);font-style:italic;}
+.concierge-foot{padding:12px;border-top:1px solid var(--line);display:flex;gap:8px;}
+.concierge-foot input{margin:0;flex:1;}
+.concierge-foot button{background:var(--turf);border:none;color:var(--floodlight);border-radius:7px;padding:0 14px;cursor:pointer;font-weight:600;}
+
+@media(max-width:600px){
+  .concierge-panel{right:16px;left:16px;width:auto;bottom:82px;}
+  .concierge-btn{right:16px;bottom:16px;}
+}
+</style>
+</head>
+<body>
+<div class="ticker-wrap"><div class="ticker-track" id="ticker"></div></div>
+
+<div class="shell">
+  <header>
+    <div class="brand">
+      <div class="brand-mark">P26</div>
+      <div>
+        <h1>PULSE26</h1>
+        <p>AI matchday copilot &middot; independent fan &amp; operations companion for World Cup 2026</p>
+      </div>
+    </div>
+    <div class="role-switch" id="roleSwitch">
+      <button data-role="fan" class="active">Fan</button>
+      <button data-role="volunteer">Volunteer</button>
+      <button data-role="staff">Organizer / Staff</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-main">
+      <p class="eyebrow" id="heroEyebrow">MetLife Stadium &middot; Gate C forecourt</p>
+      <h2 id="heroHeadline">Your matchday, decoded in real time.</h2>
+      <p id="heroSub">PULSE26 reads live crowd, transit and gate data and turns it into plain-language guidance — routes that dodge the crush, alerts before the queue forms, and help in your language, the moment you need it.</p>
+      <div class="hero-cta">
+        <button class="btn primary" onclick="showGate('nav')">Plan my route</button>
+        <button class="btn" onclick="openConcierge()">Ask the concierge</button>
+      </div>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-card"><p class="label">Gates open</p><p class="value turf">6 / 8</p><p class="sub">2 held for staggered entry</p></div>
+      <div class="stat-card"><p class="label">Avg. entry wait</p><p class="value amber" id="statWait">11 min</p><p class="sub">rising toward kickoff</p></div>
+      <div class="stat-card"><p class="label">Transit load</p><p class="value cyan">Moderate</p><p class="sub">rail line 4 near capacity</p></div>
+      <div class="stat-card"><p class="label">Heat index</p><p class="value">31&deg;C</p><p class="sub">hydration points active</p></div>
+    </div>
+  </section>
+
+  <nav class="gate-nav" id="gateNav">
+    <button class="gate-btn active" data-panel="overview"><span class="g">GATE A</span>Overview</button>
+    <button class="gate-btn" data-panel="nav"><span class="g">GATE B</span>Navigate</button>
+    <button class="gate-btn" data-panel="crowd"><span class="g">GATE C</span>Crowd &amp; safety</button>
+    <button class="gate-btn" data-panel="access"><span class="g">GATE D</span>Accessibility</button>
+    <button class="gate-btn" data-panel="transit"><span class="g">GATE E</span>Transport</button>
+    <button class="gate-btn" data-panel="sustain"><span class="g">GATE F</span>Sustainability</button>
+    <button class="gate-btn" data-panel="ops" data-staff-only hidden><span class="g">GATE G</span>Ops intelligence</button>
+  </nav>
+
+  <!-- OVERVIEW -->
+  <div class="panel active" id="panel-overview">
+    <div class="section-head"><h3>Matchday at a glance</h3><p>A live read of the venue, generated fresh — not a static seating chart. Everything below updates as gates, transit and weather shift.</p></div>
+    <div class="two-col">
+      <div class="card">
+        <h4><span class="dot"></span>What's changing right now</h4>
+        <div class="chip-row">
+          <span class="chip">Gate C queue building — 14 min</span>
+          <span class="chip">Line 4 rail — 3 min delay</span>
+          <span class="chip">Shade temp comfortable</span>
+        </div>
+        <p style="font-size:13px;color:var(--floodlight-dim);line-height:1.6;margin:0;">Kickoff is in <strong style="color:var(--floodlight);">92 minutes</strong>. Arrivals typically peak 45–30 minutes out — PULSE26 will start nudging fans toward quieter gates around that window.</p>
+      </div>
+      <div class="card">
+        <h4><span class="dot"></span>Today's AI briefing</h4>
+        <div class="ai-tag">Generated by PULSE26 AI</div>
+        <button class="btn" style="margin-bottom:10px;" onclick="generateBriefing()">Generate today's briefing</button>
+        <div class="ai-output empty" id="briefingOut">Tap generate for a plain-language summary of today's crowd, transit and weather conditions.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAVIGATE -->
+  <div class="panel" id="panel-nav">
+    <div class="section-head"><h3>Smart wayfinding</h3><p>Tell the copilot where you are and where you're headed — it weighs live crowd density, not just distance, to route you.</p></div>
+    <div class="card">
+      <div class="two-col">
+        <div>
+          <label for="navFrom">Starting point</label>
+          <input type="text" id="navFrom" placeholder="e.g. Gate C forecourt" value="Gate C forecourt">
+          <label for="navTo">Destination</label>
+          <input type="text" id="navTo" placeholder="e.g. Section 118, row M" value="Section 118, row M">
+        </div>
+        <div>
+          <label for="navNeeds">Anything I should account for?</label>
+          <select id="navNeeds">
+            <option>No special needs — fastest route</option>
+            <option>Traveling with young kids</option>
+            <option>Wheelchair / mobility device</option>
+            <option>Carrying large bags — expect extra screening</option>
+          </select>
+          <button class="btn primary" style="width:100%;margin-top:6px;" id="navBtn" onclick="generateRoute()">Get AI route</button>
+        </div>
+      </div>
+      <div class="ai-tag" style="margin-top:14px;">Generated by PULSE26 AI</div>
+      <div class="ai-output empty" id="navOut">Your route, gate-by-gate directions and a live crowd note will appear here.</div>
+    </div>
+    <div class="card">
+      <h4><span class="dot"></span>Concourse density right now</h4>
+      <div class="density-grid" id="densityGrid"></div>
+      <div class="legend">
+        <span><i style="background:var(--turf-light)"></i>Flowing</span>
+        <span><i style="background:var(--amber)"></i>Busy</span>
+        <span><i style="background:var(--red)"></i>Congested</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CROWD -->
+  <div class="panel" id="panel-crowd">
+    <div class="section-head"><h3>Crowd &amp; safety</h3><p>Live gate loads feed straight into AI-written risk summaries and redistribution suggestions for the ops team.</p></div>
+    <div class="card">
+      <h4><span class="dot"></span>Gate load</h4>
+      <div id="gateBars"></div>
+    </div>
+    <div class="card">
+      <h4><span class="dot"></span>AI crowd risk summary</h4>
+      <button class="btn primary" onclick="generateCrowdSummary()">Summarize current risk</button>
+      <div class="ai-tag" style="margin-top:12px;">Generated by PULSE26 AI</div>
+      <div class="ai-output empty" id="crowdOut">Pulls the live gate numbers above into a short risk read and a recommended action.</div>
+    </div>
+    <div class="card">
+      <h4><span class="dot"></span>Recent alerts</h4>
+      <div class="incident-row"><span><span class="sev sev-med">Advisory</span> Gate C queue exceeding 12 min target</span><span style="color:var(--floodlight-dim);font-size:12px;">3 min ago</span></div>
+      <div class="incident-row"><span><span class="sev sev-low">Info</span> Hydration station restocked, Concourse E</span><span style="color:var(--floodlight-dim);font-size:12px;">11 min ago</span></div>
+      <div class="incident-row"><span><span class="sev sev-low">Info</span> Rail line 4 running 3 min behind</span><span style="color:var(--floodlight-dim);font-size:12px;">14 min ago</span></div>
+    </div>
+  </div>
+
+  <!-- ACCESSIBILITY -->
+  <div class="panel" id="panel-access">
+    <div class="section-head"><h3>Accessibility support</h3><p>Step-free routes, sensory-friendly space, and a direct line to the access team — with AI drafting the request for you.</p></div>
+    <div class="two-col">
+      <div class="card">
+        <h4><span class="dot"></span>Available today</h4>
+        <div class="chip-row">
+          <span class="chip">Step-free routes, all gates</span>
+          <span class="chip">Sensory-friendly room, Concourse B</span>
+          <span class="chip">Live captioning on concourse screens</span>
+          <span class="chip">Companion seating</span>
+          <span class="chip">Assistance animal relief area</span>
+        </div>
+        <p style="font-size:13px;color:var(--floodlight-dim);line-height:1.6;">Everything here routes through the same crowd-aware wayfinding as Gate B — step-free paths avoid the same congestion pinch-points.</p>
+      </div>
+      <div class="card">
+        <h4><span class="dot"></span>Request assistance</h4>
+        <label for="accessNeed">Describe what you need</label>
+        <textarea id="accessNeed" placeholder="e.g. I use a power wheelchair and need step-free access from the north car park to Section 214">I use a power wheelchair and need step-free access from the north car park to Section 214, plus a companion seat.</textarea>
+        <button class="btn primary" onclick="generateAccessRequest()">Draft request for the access team</button>
+        <div class="ai-tag" style="margin-top:12px;">Generated by PULSE26 AI</div>
+        <div class="ai-output empty" id="accessOut">A ready-to-send message for the accessibility desk will appear here.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRANSPORT -->
+  <div class="panel" id="panel-transit">
+    <div class="section-head"><h3>Transport &amp; parking</h3><p>Compare arrival options in one place — the AI weighs current load, cost and carbon to recommend one.</p></div>
+    <div class="card">
+      <div class="two-col">
+        <div>
+          <label for="transOrigin">Coming from</label>
+          <input type="text" id="transOrigin" placeholder="e.g. Downtown hotel district" value="Downtown hotel district">
+          <label for="transTime">Planned departure</label>
+          <input type="text" id="transTime" placeholder="e.g. 90 minutes before kickoff" value="90 minutes before kickoff">
+        </div>
+        <div>
+          <label for="transPriority">What matters most to you?</label>
+          <select id="transPriority">
+            <option>Fastest option</option>
+            <option>Cheapest option</option>
+            <option>Lowest carbon footprint</option>
+            <option>Most accessible option</option>
+          </select>
+          <button class="btn primary" style="width:100%;margin-top:6px;" onclick="generateTransit()">Get AI recommendation</button>
+        </div>
+      </div>
+      <div class="ai-tag" style="margin-top:14px;">Generated by PULSE26 AI</div>
+      <div class="ai-output empty" id="transOut">A recommended way to get to the stadium, with reasoning, will appear here.</div>
+    </div>
+    <div class="card">
+      <h4><span class="dot"></span>Live status</h4>
+      <div class="bar-row"><span class="bl">Rail line 4</span><div class="bar-track"><div class="bar-fill" style="width:78%;background:var(--amber);"></div></div><span class="bv">78%</span></div>
+      <div class="bar-row"><span class="bl">Shuttle loop</span><div class="bar-track"><div class="bar-fill" style="width:45%;background:var(--turf-light);"></div></div><span class="bv">45%</span></div>
+      <div class="bar-row"><span class="bl">North car park</span><div class="bar-track"><div class="bar-fill" style="width:92%;background:var(--red);"></div></div><span class="bv">92%</span></div>
+      <div class="bar-row"><span class="bl">Rideshare zone</span><div class="bar-track"><div class="bar-fill" style="width:60%;background:var(--amber);"></div></div><span class="bv">60%</span></div>
+    </div>
+  </div>
+
+  <!-- SUSTAINABILITY -->
+  <div class="panel" id="panel-sustain">
+    <div class="section-head"><h3>Sustainability tracker</h3><p>See the tournament's live footprint and get one personal tip generated from your own matchday choices.</p></div>
+    <div class="kpi-grid">
+      <div class="kpi"><p class="l">Waste diverted</p><p class="v" style="color:var(--turf-light);">71%</p></div>
+      <div class="kpi"><p class="l">Refill stations used</p><p class="v" style="color:var(--cyan);">18,420</p></div>
+      <div class="kpi"><p class="l">Transit mode share</p><p class="v" style="color:var(--amber);">64%</p></div>
+      <div class="kpi"><p class="l">Single-use cups avoided</p><p class="v">22,900</p></div>
+    </div>
+    <div class="card">
+      <h4><span class="dot"></span>Your personal tip</h4>
+      <div class="two-col">
+        <div>
+          <label for="sustainMode">How did you get here today?</label>
+          <select id="sustainMode">
+            <option>Drove alone</option>
+            <option>Carpooled</option>
+            <option>Public transit</option>
+            <option>Walked / cycled</option>
+          </select>
+        </div>
+        <div>
+          <label for="sustainCup">Bringing a reusable bottle / cup?</label>
+          <select id="sustainCup">
+            <option>Yes</option>
+            <option>No</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn primary" onclick="generateSustainTip()">Get my AI tip</button>
+      <div class="ai-tag" style="margin-top:12px;">Generated by PULSE26 AI</div>
+      <div class="ai-output empty" id="sustainOut">A short, specific suggestion based on your answers will appear here.</div>
+    </div>
+  </div>
+
+  <!-- OPS (staff only) -->
+  <div class="panel" id="panel-ops">
+    <div class="section-head"><h3>Operational intelligence</h3><p>Command-center view for staff and organizers — live KPIs plus AI-assisted incident triage.</p></div>
+    <div class="kpi-grid">
+      <div class="kpi"><p class="l">Avg. entry wait</p><p class="v" style="color:var(--amber);">11 min</p></div>
+      <div class="kpi"><p class="l">Open incidents</p><p class="v" style="color:var(--red);">3</p></div>
+      <div class="kpi"><p class="l">Staff deployed</p><p class="v">214 / 240</p></div>
+      <div class="kpi"><p class="l">Fan sentiment</p><p class="v" style="color:var(--turf-light);">8.2 / 10</p></div>
+    </div>
+    <div class="card">
+      <h4><span class="dot"></span>Log an incident — AI triage</h4>
+      <label for="incNote">Raw note from a staff radio call</label>
+      <textarea id="incNote" placeholder="e.g. Long line building at Gate C, a fan reported feeling faint near the west turnstile">Long queue building fast at Gate C, one fan reported feeling faint near the west turnstile, medics not yet on scene.</textarea>
+      <button class="btn primary" onclick="generateIncident()">Triage with AI</button>
+      <div class="ai-tag" style="margin-top:12px;">Generated by PULSE26 AI</div>
+      <div class="ai-output empty" id="incOut">A severity rating, dispatch-ready summary and suggested action will appear here.</div>
+    </div>
+    <div class="card">
+      <h4><span class="dot"></span>Open incident log</h4>
+      <div class="incident-row"><span><span class="sev sev-high">High</span> Medical: possible heat exhaustion, Concourse C</span><span style="color:var(--floodlight-dim);font-size:12px;">2 min ago</span></div>
+      <div class="incident-row"><span><span class="sev sev-med">Medium</span> Congestion: Gate C queue over target</span><span style="color:var(--floodlight-dim);font-size:12px;">3 min ago</span></div>
+      <div class="incident-row"><span><span class="sev sev-low">Low</span> Facilities: restroom restock, Section 110</span><span style="color:var(--floodlight-dim);font-size:12px;">9 min ago</span></div>
+    </div>
+  </div>
+
+  <footer>
+    PULSE26 is an independent concept concierge built for the FIFA World Cup 2026 fan and operations experience. Not an official FIFA product. Live data shown is simulated for demonstration; AI responses are generated on request.
+  </footer>
+</div>
+
+<button class="concierge-btn" id="conciergeBtn" onclick="openConcierge()">Ask Pulse concierge</button>
+<div class="concierge-panel" id="concierge">
+  <div class="concierge-head">
+    <strong>Pulse concierge</strong>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <select id="langSelect">
+        <option value="English">English</option>
+        <option value="Spanish">Espa&ntilde;ol</option>
+        <option value="French">Fran&ccedil;ais</option>
+        <option value="Portuguese">Portugu&ecirc;s</option>
+        <option value="Arabic">&#1575;&#1604;&#1593;&#1585;&#1576;&#1610;&#1577;</option>
+        <option value="Mandarin Chinese">&#20013;&#25991;</option>
+      </select>
+      <button onclick="closeConcierge()" aria-label="Close">&times;</button>
+    </div>
+  </div>
+  <div class="concierge-body" id="conciergeBody">
+    <div class="msg bot">Hi, I'm your matchday concierge. Ask me anything about gates, seating, food, transit or accessibility — in any language.</div>
+  </div>
+  <div class="concierge-foot">
+    <input type="text" id="conciergeInput" placeholder="Where's the nearest refill station?" onkeydown="if(event.key==='Enter')sendConcierge()">
+    <button onclick="sendConcierge()">Send</button>
+  </div>
+</div>
+
+<script>
+let currentRole = 'fan';
+
+const tickerItems = [
+  ["Gate C queue","14 min","warn"],
+  ["Gate A queue","4 min","good"],
+  ["Rail line 4","3 min delay","warn"],
+  ["North car park","92% full","warn"],
+  ["Heat index","31\u00b0C, hydration points active","hot"],
+  ["Shuttle loop","running on schedule","good"],
+  ["Waste diverted today","71%","good"],
+  ["Kickoff","in 92 minutes","hot"]
+];
+function buildTicker(){
+  const t = document.getElementById('ticker');
+  const html = tickerItems.map(i => `<span class="${i[2]}">${i[0]}: ${i[1]}</span>`).join('');
+  t.innerHTML = html + html;
+}
+buildTicker();
+
+const gateNames = ["Gate A","Gate B","Gate C","Gate D","Gate E","Gate F","Gate G","Gate H"];
+function densityLevel(v){ return v < 40 ? 'low' : v < 75 ? 'mid' : 'high'; }
+function randomDensities(){ return gateNames.map(()=> Math.floor(15 + Math.random()*82)); }
+let densities = [22,38,81,29,64,18,47,33];
+
+function renderDensityGrid(){
+  const grid = document.getElementById('densityGrid');
+  grid.innerHTML = gateNames.map((g,i)=>{
+    const lvl = densityLevel(densities[i]);
+    return `<div class="gate-cell lvl-${lvl}"><div class="gl">${g}</div><div class="gv">${densities[i]}%</div></div>`;
+  }).join('');
+}
+function renderGateBars(){
+  const wrap = document.getElementById('gateBars');
+  wrap.innerHTML = gateNames.map((g,i)=>{
+    const v = densities[i];
+    const color = v<40 ? 'var(--turf-light)' : v<75 ? 'var(--amber)' : 'var(--red)';
+    return `<div class="bar-row"><span class="bl">${g}</span><div class="bar-track"><div class="bar-fill" style="width:${v}%;background:${color};"></div></div><span class="bv">${v}%</span></div>`;
+  }).join('');
+}
+renderDensityGrid();
+renderGateBars();
+setInterval(()=>{
+  densities = densities.map(v=>{
+    let nv = v + Math.round((Math.random()-0.5)*14);
+    return Math.max(8, Math.min(97, nv));
+  });
+  renderDensityGrid();
+  renderGateBars();
+}, 6000);
+
+document.getElementById('roleSwitch').addEventListener('click', e=>{
+  const btn = e.target.closest('button[data-role]');
+  if(!btn) return;
+  currentRole = btn.dataset.role;
+  document.querySelectorAll('#roleSwitch button').forEach(b=>b.classList.toggle('active', b===btn));
+  document.querySelectorAll('[data-staff-only]').forEach(el=> el.hidden = currentRole === 'fan');
+  const eyebrow = document.getElementById('heroEyebrow');
+  const headline = document.getElementById('heroHeadline');
+  const sub = document.getElementById('heroSub');
+  if(currentRole === 'fan'){
+    eyebrow.textContent = "MetLife Stadium \u00b7 Gate C forecourt";
+    headline.textContent = "Your matchday, decoded in real time.";
+    sub.textContent = "PULSE26 reads live crowd, transit and gate data and turns it into plain-language guidance \u2014 routes that dodge the crush, alerts before the queue forms, and help in your language, the moment you need it.";
+  } else if(currentRole === 'volunteer'){
+    eyebrow.textContent = "Volunteer briefing \u00b7 Shift 2, Concourse C";
+    headline.textContent = "Everything your shift needs, in one board.";
+    sub.textContent = "See exactly where fans need help right now \u2014 congested gates, active assistance requests, and AI-drafted talking points so every volunteer gives the same clear answer.";
+  } else {
+    eyebrow.textContent = "Command center \u00b7 Live operations";
+    headline.textContent = "Decisions, not just dashboards.";
+    sub.textContent = "Raw sensor and radio data becomes a triaged, prioritized action list \u2014 AI drafts the summaries so your team spends its time deciding, not typing.";
+  }
+  if(currentRole === 'staff') showGate('ops');
+});
+
+function showGate(name){
+  document.querySelectorAll('.gate-btn').forEach(b=> b.classList.toggle('active', b.dataset.panel === name));
+  document.querySelectorAll('.panel').forEach(p=> p.classList.toggle('active', p.id === 'panel-'+name));
+}
+document.getElementById('gateNav').addEventListener('click', e=>{
+  const btn = e.target.closest('.gate-btn');
+  if(!btn) return;
+  showGate(btn.dataset.panel);
+});
+
+async function callClaude(system, user){
+  try{
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 500,
+        system: system,
+        messages: [{ role: "user", content: user }]
+      })
+    });
+    const data = await response.json();
+    const text = (data.content || []).map(b => b.text || "").join("\n").trim();
+    if(!text) throw new Error("empty");
+    return text;
+  }catch(err){
+    return null;
+  }
+}
+
+function setOutput(id, text, isLoading){
+  const el = document.getElementById(id);
+  el.classList.remove('empty');
+  el.textContent = isLoading ? "Thinking..." : text;
+}
+
+async function runAI(outId, system, user, fallback){
+  setOutput(outId, "", true);
+  const result = await callClaude(system, user);
+  setOutput(outId, result || fallback);
+}
+
+function generateBriefing(){
+  const busiest = gateNames[densities.indexOf(Math.max(...densities))];
+  runAI('briefingOut',
+    "You are the PULSE26 stadium assistant for the FIFA World Cup 2026. Write a warm, concise 3-4 sentence matchday briefing for a fan, in plain language, no headers or markdown.",
+    `Kickoff in 92 minutes. Busiest gate is ${busiest} at ${Math.max(...densities)}% capacity. Heat index 31C. Rail line 4 running 3 minutes late. Waste diversion 71% so far today.`,
+    `Kickoff is 92 minutes out and things are still calm overall. ${busiest} is the one to watch, running hot at ${Math.max(...densities)}% capacity, so if you're headed that way consider an alternate gate. It's warm out at 31\u00b0C, so grab water at a refill station on your way in. Rail line 4 is running about 3 minutes behind, worth building into your timing. Otherwise the concourses are moving well and the day's sustainability numbers are looking good.`
+  );
+}
+
+function generateRoute(){
+  const from = document.getElementById('navFrom').value || "your current location";
+  const to = document.getElementById('navTo').value || "your seat";
+  const needs = document.getElementById('navNeeds').value;
+  const busiest = gateNames[densities.indexOf(Math.max(...densities))];
+  runAI('navOut',
+    "You are PULSE26, an AI wayfinding assistant inside a stadium during the FIFA World Cup 2026. Give short, numbered turn-by-turn directions (4-6 steps) between two points, factoring in the stated accessibility need and current crowd density. End with one short crowd tip. No markdown headers, plain numbered list as text.",
+    `From: ${from}. To: ${to}. Accessibility note: ${needs}. Busiest gate right now: ${busiest} at ${Math.max(...densities)}% capacity, avoid routing through it if possible.`,
+    `1. Exit ${from} and head toward the main concourse ring, keeping right to stay clear of ${busiest}, which is running busy.\n2. Follow the concourse counter-clockwise past Concessions Row B.\n3. Take the ramp (or lift, if needed) up to the level for ${to}.\n4. Use the signed entry tunnel closest to your row number.\n5. ${to} will be on your left as you enter.\nTip: this route adds about 2 minutes but avoids the longest queue in the building right now.`
+  );
+}
+
+function generateCrowdSummary(){
+  const lines = gateNames.map((g,i)=>`${g}: ${densities[i]}%`).join(', ');
+  runAI('crowdOut',
+    "You are an operations AI summarizing live gate density data for stadium staff during the FIFA World Cup 2026. Write a short risk assessment (2-3 sentences) plus one clear recommended action, in plain text, no markdown.",
+    `Current gate density readings: ${lines}. Kickoff in 92 minutes.`,
+    `Overall risk is moderate. Most gates are flowing normally, but at least one gate is approaching congestion levels ahead of kickoff, which typically compounds as arrivals peak in the next 30-45 minutes. Recommended action: open an additional lane or redirect signage at the busiest gate now, before the pre-kickoff surge arrives.`
+  );
+}
+
+function generateAccessRequest(){
+  const need = document.getElementById('accessNeed').value || "I need accessibility assistance.";
+  runAI('accessOut',
+    "You are PULSE26, drafting a clear, respectful, ready-to-send message from a fan to a stadium accessibility desk during the FIFA World Cup 2026. Keep it under 80 words, first person, no markdown.",
+    need,
+    `Hi, I'll be arriving today and need step-free access as described: "${need}" Could someone confirm the best accessible route and meet-point for me? I'd appreciate a reply before I set off. Thank you.`
+  );
+}
+
+function generateTransit(){
+  const origin = document.getElementById('transOrigin').value || "your starting point";
+  const time = document.getElementById('transTime').value || "before kickoff";
+  const priority = document.getElementById('transPriority').value;
+  runAI('transOut',
+    "You are PULSE26, recommending one specific way to travel to a FIFA World Cup 2026 stadium based on live transit conditions and the fan's stated priority. Give a clear recommendation plus 2 sentences of reasoning, no markdown.",
+    `Origin: ${origin}. Departure: ${time}. Priority: ${priority}. Live status: rail line 4 at 78% and 3 min delayed, shuttle loop at 45%, north car park 92% full, rideshare zone 60%.`,
+    `Based on ${priority.toLowerCase()}, the shuttle loop is your best bet from ${origin} \u2014 it's running well under capacity at 45% and stays on schedule, unlike the rail line which is both crowded and delayed today. Driving isn't recommended, since the north car park is nearly full. Leaving at ${time} should get you in comfortably ahead of the pre-kickoff surge.`
+  );
+}
+
+function generateSustainTip(){
+  const mode = document.getElementById('sustainMode').value;
+  const cup = document.getElementById('sustainCup').value;
+  runAI('sustainOut',
+    "You are PULSE26, giving one short, specific, encouraging sustainability tip (2-3 sentences) to a World Cup 2026 fan based on how they traveled and whether they have a reusable bottle. No markdown, no guilt-tripping tone.",
+    `Travel mode: ${mode}. Bringing reusable bottle/cup: ${cup}.`,
+    mode === "Drove alone"
+      ? `You drove in solo today \u2014 next matchday, try the shuttle loop or carpooling with other fans on your street; it's often faster than parking anyway. ${cup === 'Yes' ? "Good call bringing a reusable bottle \u2014 refill stations are all over the concourse." : "Grab a reusable cup at any merchandise stand; refill stations are on every concourse and it'll pay for itself by halftime."}`
+      : `Nice choice getting here by ${mode.toLowerCase()} \u2014 that's exactly the kind of trip that keeps the roads around the stadium clear. ${cup === 'Yes' ? "Pair that with your reusable bottle and you're covering both ends of today's footprint." : "One more easy win: pick up a reusable cup at a merch stand and use the refill stations instead of buying bottled water."}`
+  );
+}
+
+function generateIncident(){
+  const note = document.getElementById('incNote').value || "No details provided.";
+  runAI('incOut',
+    "You are an operations AI for FIFA World Cup 2026 stadium staff. Given a raw radio-call note, output: a severity rating (Low, Medium, or High) on its own first line prefixed 'Severity:', then a 1-sentence dispatch-ready summary, then a 1-sentence recommended action. Plain text, no markdown.",
+    note,
+    `Severity: High\nSummary: Fan reporting faintness near Gate C west turnstile amid a fast-building queue, no medics on scene yet.\nAction: Dispatch nearest medical team to the west turnstile immediately and open a relief lane at Gate C to ease the queue.`
+  );
+}
+
+function openConcierge(){
+  document.getElementById('concierge').classList.add('open');
+  document.getElementById('conciergeInput').focus();
+}
+function closeConcierge(){
+  document.getElementById('concierge').classList.remove('open');
+}
+
+function addMsg(text, cls){
+  const body = document.getElementById('conciergeBody');
+  const div = document.createElement('div');
+  div.className = 'msg ' + cls;
+  div.textContent = text;
+  body.appendChild(div);
+  body.scrollTop = body.scrollHeight;
+  return div;
+}
+
+async function sendConcierge(){
+  const inputEl = document.getElementById('conciergeInput');
+  const text = inputEl.value.trim();
+  if(!text) return;
+  inputEl.value = '';
+  addMsg(text, 'user');
+  const thinking = addMsg('Thinking...', 'bot thinking');
+  const lang = document.getElementById('langSelect').value;
+  const busiest = gateNames[densities.indexOf(Math.max(...densities))];
+
+  const system = `You are Pulse, a friendly, concise AI concierge inside a FIFA World Cup 2026 stadium. Answer the fan's question directly in 2-4 sentences, plain text, no markdown. Respond entirely in ${lang}. Use this live context if relevant: busiest gate is ${busiest} at ${Math.max(...densities)}% capacity, rail line 4 is delayed 3 minutes, heat index is 31C with hydration points active, kickoff is in 92 minutes.`;
+
+  const result = await callClaude(system, text);
+  thinking.remove();
+  if(result){
+    addMsg(result, 'bot');
+  } else {
+    addMsg(fallbackConciergeReply(text, lang), 'bot');
+  }
+}
+
+function fallbackConciergeReply(text, lang){
+  const t = text.toLowerCase();
+  let reply;
+  if(t.includes('bathroom') || t.includes('toilet') || t.includes('restroom')){
+    reply = "The nearest restrooms are on this concourse, just past the concessions row \u2014 look for the signed corridor to your left.";
+  } else if(t.includes('water') || t.includes('refill') || t.includes('bottle')){
+    reply = "Refill stations are on every concourse near the restrooms \u2014 free, and much faster than the concession lines.";
+  } else if(t.includes('wheelchair') || t.includes('accessib')){
+    reply = "Step-free routes run from every gate. Get in touch with the access desk and they'll meet you with the shortest accessible path.";
+  } else if(t.includes('medic') || t.includes('help') || t.includes('emergency') || t.includes('sick')){
+    reply = "If this is urgent, please flag the nearest staff member or steward right away \u2014 they can call medics directly and faster than I can.";
+  } else if(t.includes('food') || t.includes('eat') || t.includes('hungry')){
+    reply = "Concession stands on the east concourse have the shortest lines right now \u2014 worth the extra walk if you're not in a rush.";
+  } else {
+    reply = "Good question \u2014 I couldn't reach the live AI service just now, but a steward on this concourse can help right away, or try me again in a moment.";
+  }
+  if(lang !== 'English'){
+    reply += " (Live translation is temporarily unavailable \u2014 reconnect to get this in " + lang + ".)";
+  }
+  return reply;
+}
+</script>
+</body>
+</html>
+
+</body>
+</html>
