@@ -1,0 +1,105 @@
+# PULSE26 — AI Matchday Copilot
+
+**A GenAI-powered stadium operations and fan experience concept for the FIFA World Cup 2026.**
+
+PULSE26 turns live-feeling stadium data — gate density, transit load, weather, incident reports — into plain-language guidance for the four people who need it most on matchday: fans, volunteers, organizers, and venue staff.
+
+> Independent concept project. Not affiliated with or endorsed by FIFA.
+
+---
+
+## Why
+
+A World Cup stadium is a real-time information problem: 80,000 people need to know where to go, staff need to know where to send them, and both need answers faster than a static signage board or a PDF wayfinding map can give. PULSE26 explores what happens when a generative AI layer sits on top of that data instead — reading the numbers and writing the answer.
+
+## What it does
+
+| Area | Feature |
+|---|---|
+| **Navigation** | AI wayfinding — generates turn-by-turn directions between any two points, weighted by live crowd density and accessibility needs |
+| **Crowd management** | Live gate-density grid and load bars, feeding an AI-written risk summary and recommended action |
+| **Accessibility** | Describe what you need in plain language; AI drafts a ready-to-send request to the accessibility desk |
+| **Transportation** | Compares transit, parking, and rideshare load; AI recommends one option based on your stated priority (speed, cost, carbon, accessibility) |
+| **Sustainability** | Live tournament footprint dashboard plus a personalized AI tip based on how you traveled today |
+| **Multilingual assistance** | Floating concierge chat that answers in English, Spanish, French, Portuguese, Arabic, or Mandarin |
+| **Operational intelligence** | Staff-only command center — live KPIs, incident log, and AI triage that turns a raw radio note into a severity rating, dispatch-ready summary, and next action |
+| **Real-time decision support** | Every panel above is generated from the *current* state of the (simulated) live data, not static copy |
+
+The experience adapts by role — switching between **Fan / Volunteer / Organizer-Staff** changes the hero messaging and reveals the operations command center for staff.
+
+## Tech stack
+
+- Single-file HTML, CSS, and vanilla JavaScript — no build step, no dependencies to install
+- Generative AI via the [Anthropic Messages API](https://docs.claude.com/en/api/messages) (`claude-sonnet-4-6`)
+- Google Fonts: Big Shoulders Display, IBM Plex Sans, IBM Plex Mono
+
+## Running it
+
+Because it's a single static file, you can just open it:
+
+```bash
+open pulse26.html          # macOS
+start pulse26.html         # Windows
+xdg-open pulse26.html      # Linux
+```
+
+or serve it locally:
+
+```bash
+python3 -m http.server 8000
+# then visit http://localhost:8000/pulse26.html
+```
+
+### Enabling live AI responses
+
+The AI-generated panels (route planning, crowd summaries, accessibility drafts, sustainability tips, incident triage, and the multilingual concierge) call the Anthropic API directly from the browser:
+
+```js
+fetch("https://api.anthropic.com/v1/messages", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    model: "claude-sonnet-4-6",
+    max_tokens: 500,
+    system: "...",
+    messages: [{ role: "user", content: "..." }]
+  })
+})
+```
+
+To use this outside of an environment that already proxies/authenticates the request (such as Claude.ai), add your own API key:
+
+```js
+headers: {
+  "Content-Type": "application/json",
+  "x-api-key": "YOUR_ANTHROPIC_API_KEY",
+  "anthropic-version": "2023-06-01"
+}
+```
+
+**Never commit an API key to a public repo.** For a real deployment, proxy this call through your own backend so the key stays server-side.
+
+If the API call fails or no key is configured, every feature falls back to a hand-written response so the demo still works end to end offline.
+
+## Project structure
+
+```
+pulse26.html   # everything — markup, styles, and logic in one file
+README.md
+```
+
+## Data disclaimer
+
+All live-looking data (gate density, transit load, KPIs, ticker stats) is simulated client-side for demonstration purposes. In a production deployment these would be wired to real stadium sensor, transit, and ticketing feeds.
+
+## Roadmap ideas
+
+- Real sensor/transit data integration (turnstile counts, GTFS-realtime feeds)
+- Push notifications for gate/route changes
+- Offline-first PWA support for spotty stadium wifi
+- Voice input for the concierge
+- Organizer dashboard export (PDF shift briefings)
+
+## License
+
+MIT — do whatever you'd like with this concept.
